@@ -1,23 +1,26 @@
-import { defineConfig } from "vite";
+import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
-  base: "/audio-converter/",
+  // Relative base: the same build works at a domain root (Cloudflare Pages)
+  // or under a subpath (GitHub Pages /audio-converter/).
+  base: './',
+  plugins: [tailwindcss(), svelte()],
+  resolve: {
+    alias: {
+      $lib: fileURLToPath(new URL('./src/lib', import.meta.url)),
+    },
+  },
+  worker: {
+    format: 'es',
+  },
   build: {
-    outDir: "dist",
+    outDir: 'dist',
+    // Hashed build output lives apart from public/assets so it can be cached forever
+    assetsDir: '_app',
+    emptyOutDir: true,
     sourcemap: true,
-    rollupOptions: {
-      input: {
-        main: "index.html",
-      },
-    },
-  },
-  server: {
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-    },
-  },
-  optimizeDeps: {
-    exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"],
   },
 });

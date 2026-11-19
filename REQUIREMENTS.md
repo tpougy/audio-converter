@@ -1,5 +1,15 @@
 # OPUS TO MP3 CONVERTER - ESPECIFICAÇÃO DE REQUISITOS
 
+> **Atualização (nov/2026):** o motor de conversão deixou de ser o FFmpeg.wasm.
+> Agora a decodificação usa a Web Audio API nativa do navegador e a codificação MP3
+> usa LAME em WebAssembly (`wasm-media-encoders`) num Web Worker. O uso principal
+> passou a ser o PC (baixar o MP3 para transcrever no Handy). A saída padrão é mono,
+> 64 kbps, 48 kHz, configurável no painel do app. As menções a FFmpeg abaixo são
+> históricas; o RF-01 e a seção 3.3 já refletem o novo motor.
+> A interface foi migrada de TypeScript puro + Bootstrap para Svelte 5 + Tailwind v4 +
+> shadcn-svelte, com Bun como runtime. Menções a Bootstrap e à estrutura antiga de
+> arquivos abaixo também são históricas.
+
 ## 1. VISÃO GERAL
 
 ### 1.1 Propósito
@@ -27,9 +37,10 @@ WhatsApp (áudio .opus)
 ### 2.1 Conversão de Áudio
 
 **RF-01: Conversão Local**
-- O sistema deve converter arquivos .opus para .mp3 utilizando ffmpeg.wasm
+- O sistema deve converter arquivos .opus para .mp3 no navegador (Web Audio API + LAME wasm)
 - A conversão deve ocorrer inteiramente no navegador do usuário
-- Qualidade de saída: 192 kbps
+- Qualidade de saída padrão: mono, 64 kbps, 48 kHz
+- Configurável pelo usuário: mono/estéreo, 64/96/128/192 kbps, 48/44,1/16 kHz, download automático
 - Codec: MPEG Audio Layer 3 (MP3)
 - O nome do arquivo de saída deve manter o nome original com extensão .mp3
 
@@ -203,30 +214,17 @@ O aplicativo deve apresentar claramente os seguintes estados:
 - Não cachear arquivos de áudio do usuário
 - Estratégia Cache-First para assets, Network-First para dados dinâmicos
 
-### 3.3 FFmpeg.wasm
+### 3.3 Motor de Conversão
 
-**RT-07: Carregamento**
-- Carregar FFmpeg.wasm de forma assíncrona
-- Não bloquear interface durante carregamento inicial
-- Usar CDN confiável ou bundle local
-- Cachear arquivos WASM para uso offline
-- Exibir progresso de carregamento ao usuário
+**RT-07: Decodificação**
+- Usar `decodeAudioData` (Web Audio API) num `OfflineAudioContext` na taxa de saída escolhida
+- Exibir mensagem clara se o navegador não suportar o formato
 
-**RT-08: Conversão**
-- Utilizar biblioteca @ffmpeg/ffmpeg (versão mais recente estável)
-- Parâmetros de conversão:
-  - Input: arquivo .opus original
-  - Output: MP3 com 192kbps
-  - Codec: libmp3lame
-- Capturar eventos de progresso para atualizar UI
-- Capturar logs para debugging (apenas em desenvolvimento)
-- Implementar timeout para conversões que travarem
-
-**RT-09: Cleanup**
-- Remover arquivos do filesystem virtual do FFmpeg após conversão
-- Liberar memória do WASM
-- Não acumular arquivos temporários
-- Preparar para próxima conversão sem recarregar FFmpeg
+**RT-08: Codificação**
+- LAME via `wasm-media-encoders` (somente o `mp3.wasm`, ~130 KB, servido junto com o app)
+- Executar num Web Worker para não bloquear a interface; cancelar = encerrar o worker
+- Reportar progresso por bloco de áudio codificado
+- Taxas abaixo de 32 kHz (MPEG-2) limitam o bitrate a 128 kbps
 
 ### 3.4 TypeScript
 

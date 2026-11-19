@@ -5,30 +5,19 @@
  * - Web Share Target handling
  */
 
-const BASE_PATH = "/audio-converter";
-const CACHE_NAME = "opus2mp3-v1";
+/* Caminho onde o app está publicado ("" na raiz, "/audio-converter" em subpasta) */
+const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
+const CACHE_NAME = "opus2mp3-v5";
 const SHARED_FILES_CACHE = "shared-files";
 
-/* Assets do próprio app (sempre no subpath) */
+/* Assets do próprio app */
 const STATIC_ASSETS = [
   `${BASE_PATH}/`,
   `${BASE_PATH}/index.html`,
   `${BASE_PATH}/manifest.json`,
-  `${BASE_PATH}/assets/styles/custom.css`,
   `${BASE_PATH}/assets/icons/icon-192.png`,
   `${BASE_PATH}/assets/icons/icon-512.png`,
-];
-
-/* Assets externos */
-const EXTERNAL_ASSETS = [
-  "https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css",
-  "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css",
-];
-
-/* FFmpeg.wasm */
-const FFMPEG_ASSETS = [
-  "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js",
-  "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm",
+  `${BASE_PATH}/assets/icons/icon.svg`,
 ];
 
 /* =======================
@@ -86,18 +75,12 @@ self.addEventListener("fetch", (event) => {
 
   if (request.method !== "GET") return;
 
-  /* ---- Assets externos ---- */
-  if (
-    EXTERNAL_ASSETS.some((asset) => request.url.startsWith(asset)) ||
-    FFMPEG_ASSETS.some((asset) => request.url.startsWith(asset))
-  ) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
+  /* ---- Só cuida do próprio app (tudo é empacotado, sem CDNs) ---- */
+  if (url.origin !== self.location.origin) return;
 
-  /* ---- Navegação e assets do app ---- */
-  if (url.origin === self.location.origin) {
-    event.respondWith(networkFirst(request));
+  /* Assets com hash no nome (build do Vite) nunca mudam: cache-first */
+  if (url.pathname.startsWith(`${BASE_PATH}/_app/`)) {
+    event.respondWith(cacheFirst(request));
     return;
   }
 

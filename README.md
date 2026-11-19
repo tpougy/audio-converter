@@ -1,151 +1,149 @@
-# Opus to MP3 Converter (PWA)
+# opus2mp3
 
-Progressive Web App para conversão local de arquivos de áudio `.opus` para `.mp3`, com integração nativa ao sistema de compartilhamento do Android.
+**Transforme áudios do WhatsApp em MP3 em um segundo, direto no navegador — e mande para a transcrição.**
 
-## Funcionalidades
+O WhatsApp guarda as mensagens de voz em `.opus`, um formato que muitos apps de transcrição não aceitam. O opus2mp3 resolve esse passo chato: você cola ou arrasta o áudio, ele vira um `.mp3` leve e já é baixado, pronto para jogar no [Handy](https://handy.computer) (ou em qualquer outro app) e transcrever com o modelo que você preferir.
 
-- Conversão de áudio `.opus`/`.ogg` para `.mp3` (192kbps)
-- Processamento 100% local no navegador usando FFmpeg.wasm
-- Integração com Web Share Target API (aparece no menu "Compartilhar" do Android)
-- Funciona offline após a primeira instalação
-- Interface responsiva com Bootstrap 5
-- Suporte a drag-and-drop
+Tudo acontece no seu computador. Nenhum áudio é enviado para servidor algum.
 
-## Fluxo de Uso Principal
+## Como usar
 
-```
-WhatsApp (áudio .opus)
-  → Menu "Compartilhar" do Android
-  → Opus2MP3 PWA (conversão automática)
-  → Menu "Compartilhar" com MP3
-  → ChatGPT ou outro app
-```
+**No PC (o jeito mais rápido)**
 
-## Requisitos
+1. No WhatsApp Desktop, clique com o botão direito no áudio → **Compartilhar** → **Copiar**.
+2. Abra o opus2mp3 e aperte **Ctrl + V**.
+3. Pronto: o MP3 é convertido e baixado automaticamente.
 
-- Node.js 18+
-- npm ou yarn
+Também dá para **arrastar o arquivo** para qualquer lugar da janela ou **clicar para escolher** um `.opus`/`.ogg` salvo.
 
-## Instalação
+**No Android**
+
+Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no menu **Compartilhar** — compartilhe o áudio do WhatsApp com o opus2mp3 e a conversão começa sozinha.
+
+## O que ele faz
+
+- 🎧 **Ouça antes e depois** — toque o original e o MP3 lado a lado para comparar.
+- ⚙️ **Ajuste a saída** — mono ou estéreo, bitrate e taxa de amostragem. Suas escolhas ficam salvas.
+- ⚡ **Rápido de verdade** — uma mensagem de voz típica converte em menos de um segundo.
+- 📴 **Funciona offline** — depois da primeira visita, nem precisa de internet.
+- 🌗 **Tema claro e escuro**, seguindo o seu sistema.
+- 🔒 **Privado** — sem upload, sem conta, sem analytics.
+
+## Configurações do MP3
+
+| Opção | Padrão | Quando mudar |
+|---|---|---|
+| Canais | **Mono** | Voz do WhatsApp já é mono. Use estéreo só se o app de destino exigir. |
+| Bitrate | **64 kbps** | Já sobra qualidade para voz (o WhatsApp grava a ~16–32 kbps). Aumente só para arquivos que não são voz. |
+| Amostragem | **48 kHz** | 44,1 kHz é a opção mais compatível; 16 kHz gera arquivos menores (máx. 128 kbps). |
+| Baixar automaticamente | **Ligado** | Desligue se preferir ouvir antes de baixar. |
+
+Com o padrão, um minuto de áudio vira um MP3 de ~470 KB.
+
+## Perguntas frequentes
+
+**Meus áudios vão para algum lugar?**
+Não. A conversão roda inteira no navegador (Web Audio + um encoder MP3 em WebAssembly). Você pode até desligar a internet e continuar usando.
+
+**Colei com Ctrl+V e apareceu um erro.**
+O app mostra o que encontrou na área de transferência. Confira se usou **Compartilhar → Copiar** no WhatsApp Desktop (copiar texto ou o link da mensagem não funciona).
+
+**Quais navegadores funcionam?**
+Chrome, Edge e Firefox. O navegador precisa saber ler Ogg Opus, que é o caso dos três.
+
+**Tem limite de tamanho?**
+100 MB por arquivo — muito além de qualquer mensagem de voz.
+
+---
+
+## Para desenvolvedores
+
+### Stack
+
+- **UI:** Svelte 5 (runes), Tailwind CSS v4, [shadcn-svelte](https://shadcn-svelte.com) (bits-ui), ícones Lucide
+- **Conversão:** `decodeAudioData` da Web Audio API para decodificar + [wasm-media-encoders](https://github.com/arseneyr/wasm-media-encoders) (LAME, ~130 KB de wasm) num Web Worker para codificar
+- **PWA:** Service Worker (cache offline + Share Target), Web App Manifest, Web Share API
+- **Build/runtime:** [Bun](https://bun.sh) 1.3+ e Vite 8, TypeScript — não precisa de Node.js
+
+### Rodando localmente
 
 ```bash
-# Clone o repositório
-git clone <url-do-repositorio>
-cd opus-to-mp3-pwa
-
-# Instale as dependências
-npm install
-
-# Gere os ícones PWA
-npm run generate-icons
+bun install
+bun run dev        # http://localhost:5173
+bun run check      # checagem de tipos (svelte-check)
+bun run build      # checa tipos e gera dist/
+bun run preview    # serve o dist/ localmente
+bun run format     # prettier
 ```
 
-## Desenvolvimento
+O service worker só é registrado no build de produção (`bun run preview`).
 
-```bash
-# Inicie o servidor de desenvolvimento
-npm run dev
-```
+Para adicionar componentes do shadcn-svelte: `bunx shadcn-svelte@latest add <componente>`.
+Ícone: `bun run make-icon-svg` gera os SVGs em `assets/icons/` ("mp3" em JetBrains Mono, convertido em contornos) e `bun run generate-icons` gera os PNGs em `public/assets/icons/`.
 
-O app estará disponível em `http://localhost:5173`
-
-**Nota**: Para testar funcionalidades PWA completas (Service Worker, Share Target), é necessário usar HTTPS. O Vite configura automaticamente os headers necessários para o FFmpeg.wasm funcionar.
-
-## Build de Produção
-
-```bash
-# Gere a build de produção
-npm run build
-
-# Preview da build
-npm run preview
-```
-
-Os arquivos de produção serão gerados na pasta `dist/`.
-
-## Deploy
-
-O app deve ser hospedado em um servidor com HTTPS. Opções recomendadas:
-
-### GitHub Pages
-
-1. Configure o repositório no GitHub
-2. Ative GitHub Pages nas configurações
-3. Configure um domínio customizado para HTTPS
-
-### Netlify / Vercel
-
-1. Conecte o repositório
-2. Configure o comando de build: `npm run build`
-3. Configure a pasta de publicação: `dist`
-
-### Configurações Importantes para Deploy
-
-O servidor deve suportar os seguintes headers para o FFmpeg.wasm funcionar:
+### Estrutura
 
 ```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
-## Testando no Android
-
-1. Acesse o app via HTTPS no navegador Chrome do Android
-2. O navegador exibirá um banner para instalar o PWA
-3. Após instalar, o app aparecerá no menu "Compartilhar" do sistema
-4. Compartilhe um áudio do WhatsApp com o app
-5. A conversão iniciará automaticamente
-6. Compartilhe ou baixe o MP3 resultante
-
-## Estrutura do Projeto
-
-```
-opus-to-mp3-pwa/
-├── index.html              # Página principal
-├── public/
-│   ├── manifest.json       # PWA manifest
-│   ├── sw.js               # Service Worker
-│   └── assets/
-│       ├── icons/          # Ícones PWA
-│       └── styles/         # CSS
+├── index.html                      # Shell HTML (monta o app em #app)
+├── public/                         # Copiado como está para dist/
+│   ├── _headers                    # Headers do Cloudflare Pages (cache, CSP, segurança)
+│   ├── manifest.json               # PWA manifest (inclui share_target)
+│   ├── sw.js                       # Service Worker
+│   └── assets/icons/               # Ícones PWA
 ├── src/
-│   ├── main.ts             # Entry point
-│   ├── converter.ts        # Lógica FFmpeg
-│   ├── ui-controller.ts    # Gerenciamento de UI
-│   ├── share-handler.ts    # Web Share APIs
-│   ├── types.ts            # Interfaces TypeScript
-│   └── utils.ts            # Funções auxiliares
-├── assets/
-│   ├── icons/              # Ícone SVG fonte
-│   └── styles/             # CSS fonte
+│   ├── main.ts                     # Entry point
+│   ├── App.svelte                  # Layout, drag & drop e Ctrl+V na janela
+│   ├── app.css                     # Tailwind v4 + tema shadcn + fontes
+│   └── lib/
+│       ├── audio/
+│       │   ├── converter.ts        # Decodificação + orquestração
+│       │   └── encoder.worker.ts   # Encoder MP3 (LAME wasm) em Web Worker
+│       ├── conversion.svelte.ts    # Estado do fluxo de conversão (runes)
+│       ├── settings.svelte.ts      # Configurações do MP3 (runes + localStorage)
+│       ├── clipboard.ts            # Leitura de áudio colado (Ctrl+V)
+│       ├── files.ts                # Validação, formatação, download
+│       ├── pwa.ts                  # Service worker, Share Target, Web Share
+│       └── components/
+│           ├── app/                # Componentes do app (DropZone, AudioPlayer, Wordmark, ...)
+│           └── ui/                 # Componentes shadcn-svelte (gerados pelo CLI)
+├── assets/icons/                   # SVGs fonte do ícone
 ├── scripts/
-│   └── generate-icons.js   # Gerador de ícones PNG
-├── package.json
-├── tsconfig.json
+│   ├── make-icon-svg.ts            # Gera os SVGs do ícone (fontkit)
+│   └── generate-icons.ts           # Gera os PNGs do ícone (sharp)
+├── wrangler.toml                   # Config do Cloudflare Pages
 └── vite.config.ts
 ```
 
-## Tecnologias
+O build usa caminhos relativos (`base: './'`), então o mesmo `dist/` funciona na raiz de um domínio ou em uma subpasta. O `dist/` não é versionado: a Cloudflare gera o build a cada push.
 
-- **Frontend**: HTML5, Bootstrap 5, TypeScript
-- **Conversão**: FFmpeg.wasm
-- **PWA**: Service Worker, Web App Manifest
-- **Build**: Vite
-- **APIs**: Web Share Target API, Web Share API, File API
+### Deploy no Cloudflare Pages
 
-## Limitações
+**Opção A — integração com o Git (recomendado).** No painel da Cloudflare: *Workers & Pages → Create → Pages → Connect to Git*, escolha o repositório e use:
 
-- Tamanho máximo de arquivo: 100 MB
-- Formatos de entrada: `.opus`, `.ogg`
-- Formato de saída: MP3 192kbps
-- Web Share Target API requer Android + Chrome
+| Campo | Valor |
+|---|---|
+| Framework preset | None |
+| Build command | `bun install --frozen-lockfile && bun run build` |
+| Build output directory | `dist` |
+| Variável de ambiente | `BUN_VERSION` = `1.3.12` |
 
-## Privacidade
+A cada push na branch principal a Cloudflare builda e publica; branches e PRs ganham URLs de preview.
 
-- Nenhum dado é enviado a servidores externos
-- Toda conversão ocorre localmente no navegador
-- Arquivos temporários são limpos após o uso
-- Não há analytics ou tracking
+**Opção B — pela linha de comando.**
+
+```bash
+bunx --bun wrangler@4 login    # uma vez
+bun run deploy                 # build + wrangler pages deploy
+```
+
+O projeto se chama `opus2mp3` (ver `wrangler.toml`); na primeira execução o Wrangler oferece criá-lo.
+
+> `wrangler pages dev` (simulador local) ainda não funciona sob o Bun ([oven-sh/bun#39247](https://github.com/oven-sh/bun/issues/39247)). Para testar localmente, use `bun run preview`.
+
+O arquivo `public/_headers` configura:
+
+- cache eterno para os arquivos com hash (`/_app/*`) e revalidação para `sw.js` e `manifest.json`, para que atualizações cheguem logo;
+- uma Content Security Policy restrita (só recursos do próprio domínio) e headers de segurança.
 
 ## Licença
 

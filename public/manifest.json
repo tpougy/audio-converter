@@ -1,7 +1,7 @@
 {
   "name": "opus2mp3",
   "short_name": "opus2mp3",
-  "description": "Converta arquivos de áudio .opus para .mp3 localmente no seu navegador. Privado, rápido e funciona offline.",
+  "description": "Converta áudios do WhatsApp (.opus) para .mp3 e transcreva em texto, tudo localmente no seu navegador. Privado e funciona offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

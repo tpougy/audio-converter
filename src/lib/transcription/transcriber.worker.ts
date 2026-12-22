@@ -9,7 +9,12 @@ import * as ort from 'onnxruntime-web';
 import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url';
 import { fromUrls, type ParakeetModel } from 'parakeet.js';
 import { modelFiles, readModelBlob, type Device } from './model';
-import { SAMPLE_RATE, type TranscriberRequest, type TranscriberResponse } from './protocol';
+import {
+  SAMPLE_RATE,
+  WORKER_NAME,
+  type TranscriberRequest,
+  type TranscriberResponse,
+} from './protocol';
 
 // Self-hosted runtime (parakeet.js would otherwise fetch it from a CDN)
 ort.env.wasm.wasmPaths = { wasm: ortWasmUrl };
@@ -58,7 +63,12 @@ async function handle(msg: TranscriberRequest): Promise<void> {
     const model = await load(msg.device);
     const startedAt = performance.now();
     const result = await model.transcribeLongAudio(msg.pcm, SAMPLE_RATE);
-    post({ type: 'result', id: msg.id, text: result.text.trim(), ms: performance.now() - startedAt });
+    post({
+      type: 'result',
+      id: msg.id,
+      text: result.text.trim(),
+      ms: performance.now() - startedAt,
+    });
   } catch (error) {
     post({ type: 'error', id: msg.id, message: describe(error, msg.device) });
   }
@@ -73,8 +83,11 @@ function describe(error: unknown, device: Device): string {
   return `A transcrição falhou: ${detail}`;
 }
 
-// Handle messages one at a time, in order
-let queue = Promise.resolve();
-self.onmessage = (event: MessageEvent<TranscriberRequest>) => {
-  queue = queue.then(() => handle(event.data));
-};
+// ONNX Runtime's threads also run this script: leave their messages alone
+if ((self as unknown as DedicatedWorkerGlobalScope).name === WORKER_NAME) {
+  // Handle messages one at a time, in order
+  let queue = Promise.resolve();
+  self.onmessage = (event: MessageEvent<TranscriberRequest>) => {
+    queue = queue.then(() => handle(event.data));
+  };
+}

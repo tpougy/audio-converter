@@ -29,8 +29,7 @@
   const downloadPct = $derived(
     t.download.total ? Math.floor((t.download.loaded / t.download.total) * 100) : 0,
   );
-  const seconds = (ms: number) =>
-    (ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const seconds = (ms: number) => (ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
   // Elapsed time while transcribing
   let elapsed = $state(0);

@@ -8,13 +8,21 @@
 
 import { decodeAudio, mixChannels } from '$lib/audio/converter';
 import type { Device } from './model';
-import { SAMPLE_RATE, type TranscriberRequest, type TranscriberResponse } from './protocol';
+import {
+  SAMPLE_RATE,
+  WORKER_NAME,
+  type TranscriberRequest,
+  type TranscriberResponse,
+} from './protocol';
 
 let worker: Worker | null = null;
 let nextId = 1;
 
 function getWorker(): Worker {
-  worker ??= new Worker(new URL('./transcriber.worker.ts', import.meta.url), { type: 'module' });
+  worker ??= new Worker(new URL('./transcriber.worker.ts', import.meta.url), {
+    type: 'module',
+    name: WORKER_NAME,
+  });
   return worker;
 }
 

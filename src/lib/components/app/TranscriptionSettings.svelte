@@ -47,7 +47,9 @@
   <h3 class="text-sm font-medium">Transcrição</h3>
 
   <div class="flex items-center justify-between gap-3">
-    <Label for="auto-transcribe" class="font-normal">Transcrever automaticamente ao converter</Label>
+    <Label for="auto-transcribe" class="font-normal">
+      Transcrever automaticamente ao converter
+    </Label>
     <Switch
       id="auto-transcribe"
       bind:checked={

@@ -18,7 +18,8 @@ import {
   type Device,
 } from './model';
 
-export type ModelState = 'checking' | 'unsupported' | 'absent' | 'partial' | 'downloading' | 'ready';
+export type ModelState =
+  'checking' | 'unsupported' | 'absent' | 'partial' | 'downloading' | 'ready';
 export type JobState = 'idle' | 'confirm' | 'loading' | 'transcribing' | 'done' | 'error';
 
 const client = () => import('./client');

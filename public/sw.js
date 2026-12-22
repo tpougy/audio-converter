@@ -7,7 +7,7 @@
 
 /* Caminho onde o app está publicado ("" na raiz, "/audio-converter" em subpasta) */
 const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
-const CACHE_NAME = "opus2mp3-v5";
+const CACHE_NAME = "opus2mp3-v6";
 const SHARED_FILES_CACHE = "shared-files";
 
 /* Assets do próprio app */

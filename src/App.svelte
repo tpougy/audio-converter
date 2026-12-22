@@ -90,9 +90,7 @@
         <Wordmark />
         <span class="sr-only">— conversor de opus para mp3</span>
       </h1>
-      <p class="text-sm text-muted-foreground">
-        Áudios do WhatsApp em MP3, prontos para transcrever
-      </p>
+      <p class="text-sm text-muted-foreground">Áudios do WhatsApp em MP3 e em texto</p>
     </div>
     <div class="pt-0.5"><ThemeToggle /></div>
   </header>

@@ -1,11 +1,17 @@
 # Cloudflare Pages headers — https://developers.cloudflare.com/pages/configuration/headers/
+#
+# COOP/COEP deixam a página "cross-origin isolated": é o que libera o
+# SharedArrayBuffer e, com ele, a transcrição multi-thread (WASM).
+# connect-src libera o download do modelo no Hugging Face (redireciona para *.hf.co).
 
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: https://huggingface.co https://*.hf.co; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # Build output (nomes com hash): cache eterno
 /_app/*

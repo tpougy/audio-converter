@@ -1,0 +1,13 @@
+diff --git a/src/tokenizer.js b/src/tokenizer.js
+index 8e016a253d1d8b2a756cd073569e74c382304c4b..a9d8f77bba4a1a28ca00ce9e1d124687ad55f5de 100644
+--- a/src/tokenizer.js
++++ b/src/tokenizer.js
+@@ -79,7 +79,7 @@ export class ParakeetTokenizer {
+     // - \s\B: Remove whitespace before non-word boundaries
+     // - (\s)\b: Keep space at word boundaries (captured group)
+     text = text.replace(/^\s+/, '');  // Remove leading whitespace (\A\s)
+-    text = text.replace(/\s+(?=[^\w\s])/g, '');  // Remove space before punctuation (\s\B approximation)
++    text = text.replace(/\s+(?=[^\p{L}\p{N}_\s])/gu, '');  // Remove space before punctuation (Unicode-aware: keeps the space before "à", "é", ...)
+     text = text.replace(/\s+/g, ' ');  // Normalize multiple spaces to single space
+ 
+     return text.trim();

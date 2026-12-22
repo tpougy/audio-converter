@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "generate-icons": "bun scripts/generate-icons.ts",
     "deploy": "bun run build && bunx --bun wrangler@4 pages deploy",
-    "make-icon-svg": "bun scripts/make-icon-svg.ts"
+    "make-icon-svg": "bun scripts/make-icon-svg.ts",
+    "test": "bun test tests"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -43,6 +44,11 @@
   },
   "dependencies": {
     "mode-watcher": "^1.1.0",
+    "onnxruntime-web": "1.24.1",
+    "parakeet.js": "1.4.4",
     "wasm-media-encoders": "^0.7"
+  },
+  "patchedDependencies": {
+    "parakeet.js@1.4.4": "patches/parakeet.js@1.4.4.patch"
   }
 }

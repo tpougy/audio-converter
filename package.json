@@ -1,6 +1,6 @@
 {
   "name": "opus-to-mp3-pwa",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "PWA para conversão local de áudios do WhatsApp (.opus) para .mp3",
   "private": true,
   "type": "module",

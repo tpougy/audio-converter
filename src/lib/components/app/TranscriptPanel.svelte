@@ -11,6 +11,7 @@
   import { Button } from '$lib/components/ui/button';
   import { Progress } from '$lib/components/ui/progress';
   import { downloadBlob, formatFileSize } from '$lib/files';
+  import { SLOW_LOAD_MS } from '$lib/transcription/errors';
   import { MODEL_NAME } from '$lib/transcription/model';
   import { transcription } from '$lib/transcription/transcription.svelte';
 
@@ -102,6 +103,11 @@
           </p>
           <span class="text-sm text-muted-foreground tabular-nums">{seconds(elapsed)}s</span>
         </div>
+        {#if t.job === 'loading' && elapsed >= SLOW_LOAD_MS}
+          <p class="text-sm text-muted-foreground">
+            Está demorando mais que o normal. Pode estar faltando memória: fechar outras abas ajuda.
+          </p>
+        {/if}
         <Button variant="outline" class="w-full" onclick={() => t.cancel()}>
           <XIcon />
           Cancelar

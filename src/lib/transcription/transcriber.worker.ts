@@ -8,6 +8,7 @@
 import * as ort from 'onnxruntime-web';
 import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url';
 import { fromUrls, type ParakeetModel } from 'parakeet.js';
+import { describeTranscriberError } from './errors';
 import { modelFiles, readModelBlob, type Device } from './model';
 import {
   SAMPLE_RATE,
@@ -75,12 +76,8 @@ async function handle(msg: TranscriberRequest): Promise<void> {
 }
 
 function describe(error: unknown, device: Device): string {
-  const detail = error instanceof Error ? error.message : String(error);
   console.error('[transcriber]', error);
-  if (device === 'gpu') {
-    return `A transcrição pela GPU falhou (${detail}). Tente usar a CPU nas configurações.`;
-  }
-  return `A transcrição falhou: ${detail}`;
+  return describeTranscriberError(error, device);
 }
 
 // ONNX Runtime's threads also run this script: leave their messages alone

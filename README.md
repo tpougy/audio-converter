@@ -49,6 +49,7 @@ Na primeira vez que você clicar em **Transcrever**, o app pede para baixar o mo
 - **Velocidade:** em um PC comum, um áudio de 2 minutos é transcrito em 10–40 s pela CPU. Depois da primeira transcrição o modelo fica carregado, e os áudios seguintes saem em poucos segundos.
 - **Automático:** com o modelo baixado, cada áudio convertido já é transcrito sozinho (dá para desligar em *Configurações*).
 - **GPU:** se o navegador tiver WebGPU com suporte a fp16, aparece a opção de processar na GPU. Ela usa outra versão do modelo (~1,1 GB).
+- **Falta de memória:** o modelo usa cerca de 1,3 GB de RAM. Se o carregamento passar de 20 s, aparece um aviso; se o worker travar (90 s sem responder) ou cair, ele é encerrado e a tela explica que provavelmente faltou memória, com o botão para tentar de novo.
 - **Espaço:** em *Configurações → Transcrição → Remover* você apaga o modelo e libera o espaço.
 
 O modelo é o [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) da Moondream (derivado do Parakeet TDT 0.6B v3 da NVIDIA), na [conversão para ONNX](https://huggingface.co/Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx) de Olicorne, licença [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).

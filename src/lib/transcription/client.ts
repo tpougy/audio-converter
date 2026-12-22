@@ -7,6 +7,7 @@
  */
 
 import { decodeAudio, mixChannels } from '$lib/audio/converter';
+import { LOAD_TIMEOUT_MS, describeTranscriberError, loadTimeoutMessage, workerCrashMessage } from './errors';
 import type { Device } from './model';
 import {
   SAMPLE_RATE,
@@ -39,11 +40,13 @@ function getWorker(): Worker {
 function request<T>(
   msg: TranscriberRequest,
   match: (res: TranscriberResponse) => T | undefined,
-  transfer: Transferable[] = [],
+  { transfer = [], timeoutMs }: { transfer?: Transferable[]; timeoutMs?: number } = {},
 ): Promise<T> {
   const w = getWorker();
   return new Promise<T>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const cleanup = () => {
+      clearTimeout(timer);
       w.removeEventListener('message', onMessage);
       w.removeEventListener('error', onError);
       pending.delete(fail);
@@ -65,21 +68,32 @@ function request<T>(
         resolve(value);
       }
     };
+    // Uncaught error in the worker (e.g. an allocation failure): it is unusable now
     const onError = (event: ErrorEvent) => {
-      fail(new Error(`Erro ao iniciar a transcrição: ${event.message || 'worker falhou'}`));
-      disposeTranscriber();
+      console.error('[transcriber]', event.message);
+      disposeTranscriber(
+        new Error(
+          event.message ? describeTranscriberError(event.message, msg.device) : workerCrashMessage(msg.device),
+        ),
+      );
     };
     pending.add(fail);
     w.addEventListener('message', onMessage);
     w.addEventListener('error', onError);
+    // A worker that ran out of memory may never answer: give up on it
+    if (timeoutMs) {
+      timer = setTimeout(() => disposeTranscriber(new Error(loadTimeoutMessage(msg.device))), timeoutMs);
+    }
     w.postMessage(msg, transfer);
   });
 }
 
 /** Loads the model into memory ahead of time (no-op if already loaded). */
 export function loadTranscriber(device: Device): Promise<number> {
-  return request({ type: 'load', device }, (res) =>
-    res.type === 'loaded' && res.device === device ? res.ms : undefined,
+  return request(
+    { type: 'load', device },
+    (res) => (res.type === 'loaded' && res.device === device ? res.ms : undefined),
+    { timeoutMs: LOAD_TIMEOUT_MS },
   );
 }
 
@@ -97,13 +111,16 @@ export function transcribePcm(
   return request(
     { type: 'transcribe', id, device, pcm },
     (res) => (res.type === 'result' && res.id === id ? { text: res.text, ms: res.ms } : undefined),
-    [pcm.buffer],
+    { transfer: [pcm.buffer] },
   );
 }
 
-/** Frees the model's memory; the next request starts a fresh worker. */
-export function disposeTranscriber(): void {
+/**
+ * Frees the model's memory; the next request starts a fresh worker.
+ * Requests still waiting fail with `reason` (default: cancelled).
+ */
+export function disposeTranscriber(reason: Error = new TranscriberDisposedError()): void {
   worker?.terminate();
   worker = null;
-  for (const fail of [...pending]) fail(new TranscriberDisposedError());
+  for (const fail of [...pending]) fail(reason);
 }

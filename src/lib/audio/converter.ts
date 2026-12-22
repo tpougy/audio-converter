@@ -32,7 +32,7 @@ export async function convertToMp3(file: Blob, options: ConvertOptions): Promise
   };
 
   onProgress?.(0, 'Lendo áudio...');
-  const audio = await decode(file, options.sampleRate);
+  const audio = await decodeAudio(file, options.sampleRate);
   throwIfAborted();
 
   const channelData = mixChannels(audio, options.channels === 'mono' ? 1 : 2);
@@ -48,7 +48,8 @@ export async function convertToMp3(file: Blob, options: ConvertOptions): Promise
   return new Blob([mp3], { type: 'audio/mpeg' });
 }
 
-async function decode(file: Blob, sampleRate: number): Promise<AudioBuffer> {
+/** Decodes with the browser's native decoder, resampled to `sampleRate`. */
+export async function decodeAudio(file: Blob, sampleRate: number): Promise<AudioBuffer> {
   const data = await file.arrayBuffer();
   // decodeAudioData resamples to the context's sample rate
   const ctx = new OfflineAudioContext(1, 1, sampleRate);
@@ -66,7 +67,7 @@ async function decode(file: Blob, sampleRate: number): Promise<AudioBuffer> {
  * Downmix to mono (average) or upmix mono to stereo (duplicate).
  * Always returns fresh arrays: AudioBuffer's own storage can't be transferred.
  */
-function mixChannels(audio: AudioBuffer, targetChannels: 1 | 2): Float32Array[] {
+export function mixChannels(audio: AudioBuffer, targetChannels: 1 | 2): Float32Array[] {
   const source = Array.from({ length: audio.numberOfChannels }, (_, i) => audio.getChannelData(i));
 
   if (targetChannels === 1) {

@@ -24,8 +24,37 @@ const STORAGE_DIR = 'models';
 const MODEL_DIR = `parakeet-ultra-${MODEL_REVISION.slice(0, 8)}`;
 const CONCURRENCY = 3;
 const RETRIES = 2;
-/** Headroom on top of the model size when checking the storage quota. */
-const QUOTA_MARGIN = 64 * 2 ** 20;
+/**
+ * Headroom on top of the model size when checking the storage quota:
+ * createWritable() keeps a swap copy of every part being written.
+ */
+const QUOTA_MARGIN = (CONCURRENCY + 1) * PART_SIZE;
+
+export function quotaNeeded(bytes: number): number {
+  return bytes + QUOTA_MARGIN;
+}
+
+/** fetch() itself failed (offline, connection dropped): worth resuming later. */
+export class NetworkError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Falha de conexão ao baixar o modelo.', options);
+    this.name = 'NetworkError';
+  }
+}
+
+/** A user-facing (pt-BR) message for anything thrown by downloadModel(). */
+export function describeDownloadError(error: unknown): string {
+  if ((error as DOMException)?.name === 'QuotaExceededError') {
+    return 'Sem espaço para o modelo no armazenamento do navegador. Libere espaço em disco e tente de novo.';
+  }
+  if (error instanceof NetworkError) {
+    return 'Falha de conexão ao baixar o modelo. Tente de novo para continuar de onde parou.';
+  }
+  if (error instanceof Error && error.message && !(error instanceof TypeError)) {
+    return error.message;
+  }
+  return 'Não foi possível baixar o modelo. Tente de novo para continuar de onde parou.';
+}
 
 export interface ModelFile {
   /** Stable storage name */
@@ -100,8 +129,14 @@ const partName = (file: ModelFile, part: Part) =>
 
 const partLength = (part: Part) => part.end - part.start + 1;
 
+/** OPFS with writable streams (Chrome/Edge 86+, Firefox 111+, Safari 26+). */
 export function isStorageSupported(): boolean {
-  return typeof navigator !== 'undefined' && !!navigator.storage?.getDirectory;
+  return (
+    typeof navigator !== 'undefined' &&
+    !!navigator.storage?.getDirectory &&
+    typeof FileSystemFileHandle !== 'undefined' &&
+    'createWritable' in FileSystemFileHandle.prototype
+  );
 }
 
 async function modelDir(create: boolean): Promise<FileSystemDirectoryHandle | null> {
@@ -154,10 +189,10 @@ export async function getModelStatus(device: Device): Promise<ModelStatus> {
 export async function ensureQuota(bytesNeeded: number): Promise<void> {
   const { quota, usage } = (await navigator.storage.estimate?.()) ?? {};
   if (quota === undefined || usage === undefined) return;
-  if (quota - usage < bytesNeeded + QUOTA_MARGIN) {
+  if (quota - usage < quotaNeeded(bytesNeeded)) {
     const free = Math.max(0, (quota - usage) / 1e6);
     throw new Error(
-      `Sem espaço para o modelo: faltam ${Math.ceil((bytesNeeded + QUOTA_MARGIN) / 1e6 - free)} MB ` +
+      `Sem espaço para o modelo: faltam ${Math.ceil(quotaNeeded(bytesNeeded) / 1e6 - free)} MB ` +
         'no armazenamento do navegador. Libere espaço em disco e tente de novo.',
     );
   }
@@ -170,12 +205,21 @@ export interface DownloadOptions {
 }
 
 export async function downloadModel(device: Device, options: DownloadOptions = {}): Promise<void> {
-  const { signal, onProgress } = options;
+  const { onProgress } = options;
   const dir = await modelDir(true);
   if (!dir) throw new Error('Armazenamento indisponível.');
 
-  // Ask the browser not to evict the model under storage pressure
-  await navigator.storage.persist?.().catch(() => false);
+  // Ask the browser not to evict the model under storage pressure. Not
+  // awaited: Firefox shows a prompt that may never be answered.
+  void navigator.storage.persist?.().catch(() => false);
+
+  // Stopped by the caller, or by the first part that fails for good: the
+  // other loops must not keep downloading in the background.
+  const abort = new AbortController();
+  const onCallerAbort = () => abort.abort(options.signal?.reason);
+  if (options.signal?.aborted) onCallerAbort();
+  options.signal?.addEventListener('abort', onCallerAbort, { once: true });
+  const signal = abort.signal;
 
   const total = totalBytes(device);
   let loaded = 0;
@@ -204,7 +248,19 @@ export async function downloadModel(device: Device, options: DownloadOptions = {
       await withRetries(() => downloadPart(dir, file, part, report, signal), signal);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, pending.length) }, worker));
+  // Wait for every loop (even after a failure) so no part file is still open
+  // when this returns: callers may delete the directory right away.
+  let failure: unknown = null;
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, pending.length) }, () =>
+      worker().catch((error) => {
+        failure ??= error;
+        abort.abort(error);
+      }),
+    ),
+  );
+  options.signal?.removeEventListener('abort', onCallerAbort);
+  if (failure) throw failure;
 }
 
 async function withRetries(run: () => Promise<void>, signal?: AbortSignal): Promise<void> {
@@ -230,6 +286,8 @@ async function downloadPart(
     const res = await fetch(fileUrl(file), {
       headers: { Range: `bytes=${part.start}-${part.end}` },
       signal,
+    }).catch((error: unknown) => {
+      throw signal?.aborted ? error : new NetworkError({ cause: error });
     });
     checkRangeResponse(res, part.start, part.end);
     if (!res.body) throw new Error('Resposta vazia ao baixar o modelo.');

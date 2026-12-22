@@ -85,7 +85,7 @@ Chrome, Edge e Firefox. O navegador precisa saber ler Ogg Opus, que é o caso do
 bun install
 bun run dev        # http://localhost:5173
 bun run check      # checagem de tipos (svelte-check)
-bun run build      # checa tipos e gera dist/
+bun run build      # checa tipos, gera dist/ e confere o limite de 25 MiB por arquivo do Cloudflare
 bun run preview    # serve o dist/ localmente
 bun run format     # prettier
 bun run test       # testes unitários (bun test)

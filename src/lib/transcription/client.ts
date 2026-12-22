@@ -17,6 +17,16 @@ import {
 
 let worker: Worker | null = null;
 let nextId = 1;
+/** Rejecters of in-flight requests: terminate() fires no event, so dispose settles them. */
+const pending = new Set<(error: Error) => void>();
+
+/** The request was dropped because the worker was disposed (cancel, file switch, ...). */
+export class TranscriberDisposedError extends Error {
+  constructor() {
+    super('Transcrição cancelada');
+    this.name = 'TranscriberDisposedError';
+  }
+}
 
 function getWorker(): Worker {
   worker ??= new Worker(new URL('./transcriber.worker.ts', import.meta.url), {
@@ -36,13 +46,17 @@ function request<T>(
     const cleanup = () => {
       w.removeEventListener('message', onMessage);
       w.removeEventListener('error', onError);
+      pending.delete(fail);
+    };
+    const fail = (error: Error) => {
+      cleanup();
+      reject(error);
     };
     const onMessage = (event: MessageEvent<TranscriberResponse>) => {
       const res = event.data;
       const id = msg.type === 'transcribe' ? msg.id : undefined;
       if (res.type === 'error' && res.id === id) {
-        cleanup();
-        reject(new Error(res.message));
+        fail(new Error(res.message));
         return;
       }
       const value = match(res);
@@ -52,10 +66,10 @@ function request<T>(
       }
     };
     const onError = (event: ErrorEvent) => {
-      cleanup();
+      fail(new Error(`Erro ao iniciar a transcrição: ${event.message || 'worker falhou'}`));
       disposeTranscriber();
-      reject(new Error(`Erro ao iniciar a transcrição: ${event.message || 'worker falhou'}`));
     };
+    pending.add(fail);
     w.addEventListener('message', onMessage);
     w.addEventListener('error', onError);
     w.postMessage(msg, transfer);
@@ -91,4 +105,5 @@ export function transcribePcm(
 export function disposeTranscriber(): void {
   worker?.terminate();
   worker = null;
+  for (const fail of [...pending]) fail(new TranscriberDisposedError());
 }

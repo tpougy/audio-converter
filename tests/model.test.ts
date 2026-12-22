@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import {
   PART_SIZE,
+  NetworkError,
   checkRangeResponse,
+  describeDownloadError,
+  quotaNeeded,
   modelFiles,
   planParts,
   totalBytes,
@@ -61,5 +64,36 @@ describe('checkRangeResponse', () => {
 
   test('rejects HTTP errors', () => {
     expect(() => checkRangeResponse(res(404), 0, 99)).toThrow();
+  });
+});
+
+describe('quotaNeeded', () => {
+  test('leaves room for the swap files of every part being written at once', () => {
+    expect(quotaNeeded(1000)).toBeGreaterThanOrEqual(1000 + 3 * PART_SIZE);
+  });
+});
+
+describe('describeDownloadError', () => {
+  test('explains a full disk in Portuguese', () => {
+    const err = new DOMException(
+      'The operation failed because quota is exceeded',
+      'QuotaExceededError',
+    );
+    expect(describeDownloadError(err)).toMatch(/^Sem espaço/);
+  });
+
+  test('a network failure suggests resuming', () => {
+    expect(describeDownloadError(new NetworkError())).toMatch(/conexão.*de onde parou/);
+  });
+
+  test('a programming TypeError is not reported as a network failure', () => {
+    const err = new TypeError('handle.createWritable is not a function');
+    expect(describeDownloadError(err)).not.toMatch(/conexão/);
+  });
+
+  test('keeps our own readable messages', () => {
+    expect(describeDownloadError(new Error('Download do modelo incompleto.'))).toBe(
+      'Download do modelo incompleto.',
+    );
   });
 });

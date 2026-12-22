@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite",
-    "build": "bun run check && bun --bun vite build",
+    "build": "bun run check && bun --bun vite build && bun scripts/check-asset-sizes.ts",
     "preview": "bun --bun vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json",
     "format": "prettier --write .",

@@ -33,10 +33,14 @@
     }
   });
 
+  let removeError = $state<string | null>(null);
   async function remove() {
     removing = true;
+    removeError = null;
     try {
       await t.removeModel();
+    } catch (error) {
+      removeError = error instanceof Error ? error.message : String(error);
     } finally {
       removing = false;
     }
@@ -93,4 +97,7 @@
       </Button>
     {/if}
   </div>
+  {#if removeError}
+    <p class="text-xs text-destructive" role="alert">{removeError}</p>
+  {/if}
 </div>

@@ -11,6 +11,7 @@
 import { settings } from '$lib/settings.svelte';
 import {
   deleteModel,
+  describeDownloadError,
   downloadModel,
   getModelStatus,
   isStorageSupported,
@@ -22,7 +23,12 @@ export type ModelState =
   'checking' | 'unsupported' | 'absent' | 'partial' | 'downloading' | 'ready';
 export type JobState = 'idle' | 'confirm' | 'loading' | 'transcribing' | 'done' | 'error';
 
-const client = () => import('./client');
+type Client = typeof import('./client');
+let loadedClient: Client | null = null;
+const client = async (): Promise<Client> => (loadedClient ??= await import('./client'));
+
+/** Frees the worker if one was ever started (never imports the client just for this). */
+const disposeWorker = () => loadedClient?.disposeTranscriber();
 
 interface GpuNavigator {
   gpu?: { requestAdapter(): Promise<{ features: { has(name: string): boolean } } | null> };
@@ -47,6 +53,8 @@ class TranscriptionFlow {
   #file: File | null = null;
   #jobId = 0;
   #downloadAbort: AbortController | null = null;
+  /** Settles once the download has fully stopped (no part file left open) */
+  #downloadDone: Promise<void> | null = null;
 
   get total(): number {
     return totalBytes(settings.value.device);
@@ -87,6 +95,8 @@ class TranscriptionFlow {
   async setDevice(device: Device): Promise<void> {
     if (device === settings.value.device) return;
     this.cancelDownload();
+    // Free the other device's model before the next one is loaded
+    disposeWorker();
     settings.update({ device });
     await this.refresh();
   }
@@ -115,8 +125,13 @@ class TranscriptionFlow {
     }
   }
 
-  async confirmDownload(): Promise<void> {
-    if (this.model === 'downloading') return;
+  confirmDownload(): Promise<void> {
+    if (this.model === 'downloading') return this.#downloadDone ?? Promise.resolve();
+    this.#downloadDone = this.#download().finally(() => (this.#downloadDone = null));
+    return this.#downloadDone;
+  }
+
+  async #download(): Promise<void> {
     const device = settings.value.device;
     const abort = new AbortController();
     this.#downloadAbort = abort;
@@ -147,13 +162,7 @@ class TranscriptionFlow {
       this.#downloadAbort = null;
       this.model = 'checking';
       await this.refresh();
-      if (!abort.signal.aborted) {
-        // fetch() rejects with a TypeError on network failures
-        this.downloadError =
-          error instanceof Error && !(error instanceof TypeError) && error.message
-            ? error.message
-            : 'Falha de conexão ao baixar o modelo. Tente de novo para continuar de onde parou.';
-      }
+      if (!abort.signal.aborted) this.downloadError = describeDownloadError(error);
     }
   }
 
@@ -175,6 +184,8 @@ class TranscriptionFlow {
       if (jobId !== this.#jobId) return;
       this.job = 'transcribing';
       const pcm = await c.prepareAudio(file);
+      // Cancelled while decoding: don't wake a fresh worker up for nothing
+      if (jobId !== this.#jobId) return;
       const result = await c.transcribePcm(pcm, device);
       if (jobId !== this.#jobId) return;
       this.text = result.text;
@@ -183,8 +194,16 @@ class TranscriptionFlow {
       this.job = 'done';
     } catch (error) {
       if (jobId !== this.#jobId) return;
+      // The model may have vanished (storage cleared or evicted): re-read it so
+      // "Tentar novamente" offers the download instead of failing again
+      await this.refresh();
+      if (jobId !== this.#jobId) return;
       this.error =
-        error instanceof Error ? error.message : 'A transcrição falhou. Tente novamente.';
+        this.model !== 'ready'
+          ? 'O modelo de transcrição não está mais salvo neste navegador. Baixe-o de novo.'
+          : error instanceof Error
+            ? error.message
+            : 'A transcrição falhou. Tente novamente.';
       this.job = 'error';
     }
   }
@@ -195,9 +214,7 @@ class TranscriptionFlow {
 
   /** Stops the current transcription (the worker is discarded). */
   cancel(): void {
-    if (this.busy) {
-      void client().then((c) => c.disposeTranscriber());
-    }
+    if (this.busy) disposeWorker();
     this.#jobId++;
     this.job = 'idle';
   }
@@ -210,13 +227,21 @@ class TranscriptionFlow {
     this.error = null;
   }
 
+  /** Deletes the stored model. Rejects with a readable message on failure. */
   async removeModel(): Promise<void> {
     this.cancelDownload();
+    // Part files must be closed before their directory can be removed
+    await this.#downloadDone?.catch(() => {});
     this.reset();
-    await client().then((c) => c.disposeTranscriber());
-    await deleteModel();
-    this.model = 'checking';
-    await this.refresh();
+    disposeWorker();
+    try {
+      await deleteModel();
+    } catch {
+      throw new Error('Não foi possível remover o modelo agora. Tente de novo.');
+    } finally {
+      this.model = 'checking';
+      await this.refresh();
+    }
   }
 
   async copy(): Promise<boolean> {

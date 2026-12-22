@@ -87,7 +87,20 @@
   <header class="mx-auto flex w-full max-w-lg items-start gap-3 px-4 pt-10 pb-6">
     <div class="flex-1 space-y-1.5">
       <h1 class="text-4xl">
-        <Wordmark />
+        {#if conversion.status === 'done'}
+          <!-- After a conversion the logo works like "Converter outro áudio" -->
+          <button
+            type="button"
+            class="cursor-pointer rounded-md transition-opacity outline-none hover:opacity-70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            title="Converter outro áudio"
+            onclick={() => conversion.reset()}
+          >
+            <Wordmark />
+            <span class="sr-only">— converter outro áudio</span>
+          </button>
+        {:else}
+          <Wordmark />
+        {/if}
         <span class="sr-only">— áudios do WhatsApp em mp3 e em texto</span>
       </h1>
       <p class="text-sm text-muted-foreground">Áudios do WhatsApp em MP3 e em texto</p>

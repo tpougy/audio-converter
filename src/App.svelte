@@ -88,7 +88,7 @@
     <div class="flex-1 space-y-1.5">
       <h1 class="text-4xl">
         <Wordmark />
-        <span class="sr-only">— conversor de opus para mp3</span>
+        <span class="sr-only">— áudios do WhatsApp em mp3 e em texto</span>
       </h1>
       <p class="text-sm text-muted-foreground">Áudios do WhatsApp em MP3 e em texto</p>
     </div>

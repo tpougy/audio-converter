@@ -1,8 +1,8 @@
-# opus2mp3
+# mp32txt
 
 **Transforme áudios do WhatsApp em MP3 e em texto, direto no navegador.**
 
-O WhatsApp guarda as mensagens de voz em `.opus`, um formato que muitos apps não aceitam. O opus2mp3 resolve esse passo chato: você cola ou arrasta o áudio, ele vira um `.mp3` leve e, se quiser, já sai **transcrito em texto** pelo [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), um modelo de reconhecimento de fala de ponta que roda no próprio navegador.
+O WhatsApp guarda as mensagens de voz em `.opus`, um formato que muitos apps não aceitam. O mp32txt resolve esse passo chato: você cola ou arrasta o áudio, ele vira um `.mp3` leve e, se quiser, já sai **transcrito em texto** pelo [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), um modelo de reconhecimento de fala de ponta que roda no próprio navegador.
 
 Tudo acontece no seu computador. Nenhum áudio é enviado para servidor algum.
 
@@ -11,7 +11,7 @@ Tudo acontece no seu computador. Nenhum áudio é enviado para servidor algum.
 **No PC (o jeito mais rápido)**
 
 1. No WhatsApp Desktop, clique com o botão direito no áudio → **Compartilhar** → **Copiar**.
-2. Abra o opus2mp3 e aperte **Ctrl + V**.
+2. Abra o mp32txt e aperte **Ctrl + V**.
 3. Pronto: o MP3 é convertido e baixado automaticamente.
 4. Clique em **Transcrever** para ter o texto, com pontuação, pronto para copiar.
 
@@ -19,7 +19,7 @@ Também dá para **arrastar o arquivo** para qualquer lugar da janela ou **clica
 
 **No Android**
 
-Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no menu **Compartilhar** — compartilhe o áudio do WhatsApp com o opus2mp3 e a conversão começa sozinha.
+Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no menu **Compartilhar** — compartilhe o áudio do WhatsApp com o mp32txt e a conversão começa sozinha.
 
 ## O que ele faz
 
@@ -159,7 +159,7 @@ bunx --bun wrangler@4 login    # uma vez
 bun run deploy                 # build + wrangler pages deploy
 ```
 
-O projeto se chama `opus2mp3` (ver `wrangler.toml`); na primeira execução o Wrangler oferece criá-lo.
+O projeto se chama `mp32txt` (ver `wrangler.toml`); na primeira execução o Wrangler oferece criá-lo.
 
 > `wrangler pages dev` (simulador local) ainda não funciona sob o Bun ([oven-sh/bun#39247](https://github.com/oven-sh/bun/issues/39247)). Para testar localmente, use `bun run preview`.
 

@@ -1,5 +1,5 @@
 /**
- * Service Worker for Opus to MP3 PWA
+ * Service Worker do mp32txt (PWA)
  * - Offline support
  * - Asset caching
  * - Web Share Target handling
@@ -7,7 +7,7 @@
 
 /* Caminho onde o app está publicado ("" na raiz, "/audio-converter" em subpasta) */
 const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\/$/, "");
-const CACHE_NAME = "opus2mp3-v6";
+const CACHE_NAME = "mp32txt-v7";
 const SHARED_FILES_CACHE = "shared-files";
 
 /* Assets do próprio app */

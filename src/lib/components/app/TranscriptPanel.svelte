@@ -79,7 +79,7 @@
       <div class="space-y-3 rounded-lg border p-4">
         <p class="text-sm font-medium">Baixar o modelo de transcrição?</p>
         <p class="text-sm text-muted-foreground">
-          Para transcrever, o opus2mp3 usa o {MODEL_NAME} ({mb(t.total)}), baixado
+          Para transcrever, o mp32txt usa o {MODEL_NAME} ({mb(t.total)}), baixado
           <strong class="font-medium text-foreground">uma única vez</strong>. Ele fica salvo neste
           navegador e roda no seu computador: o áudio não sai daqui.
         </p>

@@ -1,6 +1,8 @@
 /**
- * MP3 output settings: reactive (Svelte 5 runes) and persisted in localStorage.
+ * MP3 output + transcription settings: reactive (Svelte 5 runes), persisted in localStorage.
  */
+
+import type { Device } from '$lib/transcription/model';
 
 export type ChannelMode = 'mono' | 'stereo';
 export type Bitrate = 64 | 96 | 128 | 192;
@@ -11,6 +13,10 @@ export interface ConversionSettings {
   bitrate: Bitrate;
   sampleRate: SampleRate;
   autoDownload: boolean;
+  /** Transcribe right after converting (only once the model is downloaded) */
+  autoTranscribe: boolean;
+  /** Where the transcription model runs */
+  device: Device;
 }
 
 export const BITRATES: readonly Bitrate[] = [64, 96, 128, 192];
@@ -24,6 +30,8 @@ export const DEFAULT_SETTINGS: Readonly<ConversionSettings> = {
   bitrate: 64,
   sampleRate: 48000,
   autoDownload: true,
+  autoTranscribe: true,
+  device: 'cpu',
 };
 
 const STORAGE_KEY = 'opus2mp3-settings';
@@ -37,6 +45,8 @@ function sanitize(raw: unknown): ConversionSettings {
   if (BITRATES.includes(r.bitrate as Bitrate)) s.bitrate = r.bitrate as Bitrate;
   if (SAMPLE_RATES.includes(r.sampleRate as SampleRate)) s.sampleRate = r.sampleRate as SampleRate;
   if (typeof r.autoDownload === 'boolean') s.autoDownload = r.autoDownload;
+  if (typeof r.autoTranscribe === 'boolean') s.autoTranscribe = r.autoTranscribe;
+  if (r.device === 'cpu' || r.device === 'gpu') s.device = r.device;
   return s;
 }
 

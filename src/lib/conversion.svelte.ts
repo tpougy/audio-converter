@@ -6,6 +6,7 @@ import { convertToMp3, ConversionAbortedError } from '$lib/audio/converter';
 import { downloadBlob, getOutputFileName, validateFile } from '$lib/files';
 import { settings } from '$lib/settings.svelte';
 import { shareFile } from '$lib/pwa';
+import { transcription } from '$lib/transcription/transcription.svelte';
 
 export type ConversionStatus = 'idle' | 'ready' | 'converting' | 'done' | 'error';
 
@@ -40,6 +41,8 @@ class ConversionFlow {
     this.output = null;
     this.error = null;
     this.status = 'ready';
+    transcription.reset();
+    transcription.warmUp();
     return true;
   }
 
@@ -80,6 +83,7 @@ class ConversionFlow {
       };
       this.status = 'done';
       if (options.autoDownload) this.download();
+      transcription.autoStart(file);
     } catch (error) {
       if (abort.signal.aborted || error instanceof ConversionAbortedError) return;
       this.#fail(
@@ -103,6 +107,7 @@ class ConversionFlow {
   /** Shows an error not tied to the current file (e.g. a paste without audio). */
   showError(message: string): void {
     this.cancel();
+    transcription.reset();
     this.file = null;
     this.output = null;
     this.#fail(message);
@@ -115,6 +120,7 @@ class ConversionFlow {
 
   reset(): void {
     this.cancel();
+    transcription.reset();
     this.file = null;
     this.output = null;
     this.error = null;

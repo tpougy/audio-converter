@@ -7,6 +7,8 @@
   import * as Select from '$lib/components/ui/select';
   import { Switch } from '$lib/components/ui/switch';
   import * as ToggleGroup from '$lib/components/ui/toggle-group';
+  import { Separator } from '$lib/components/ui/separator';
+  import TranscriptionSettings from './TranscriptionSettings.svelte';
   import {
     BITRATES,
     MAX_BITRATE_LOW_RATE,
@@ -33,7 +35,7 @@
     class="flex w-full items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
   >
     <Settings2Icon class="size-4 shrink-0" />
-    <span class="font-medium whitespace-nowrap">Configurações do MP3</span>
+    <span class="font-medium whitespace-nowrap">Configurações</span>
     <span class="hidden truncate text-xs sm:inline">({settings.summary})</span>
     <ChevronDownIcon
       class="ml-auto size-4 shrink-0 transition-transform {open ? 'rotate-180' : ''}"
@@ -42,6 +44,7 @@
 
   <Collapsible.Content>
     <fieldset class="mt-4 space-y-5" {disabled}>
+      <h3 class="text-sm font-medium">MP3</h3>
       <div class="space-y-2">
         <Label id="channels-label">Canais</Label>
         <ToggleGroup.Root
@@ -137,5 +140,7 @@
         Restaurar padrão
       </Button>
     </fieldset>
+    <Separator class="my-5" />
+    <TranscriptionSettings />
   </Collapsible.Content>
 </Collapsible.Root>

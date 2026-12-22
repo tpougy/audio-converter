@@ -4,6 +4,7 @@
   import Share2Icon from '@lucide/svelte/icons/share-2';
   import { Button } from '$lib/components/ui/button';
   import AudioPlayer from './AudioPlayer.svelte';
+  import TranscriptPanel from './TranscriptPanel.svelte';
   import type { ConversionOutput } from '$lib/conversion.svelte';
   import { conversion } from '$lib/conversion.svelte';
   import { formatFileSize } from '$lib/files';
@@ -40,6 +41,9 @@
       <AudioPlayer blob={original} label="Original" />
     {/if}
   </div>
+  {#if original}
+    <TranscriptPanel file={original} fileName={output.fileName} />
+  {/if}
   <div class="grid gap-2">
     <Button size="lg" onclick={() => conversion.download()}>
       <DownloadIcon />

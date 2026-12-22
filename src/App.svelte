@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { transcription } from '$lib/transcription/transcription.svelte';
   import { ModeWatcher } from 'mode-watcher';
   import LockIcon from '@lucide/svelte/icons/lock';
   import UploadIcon from '@lucide/svelte/icons/upload';
@@ -49,8 +50,13 @@
 
   onMount(() => {
     void registerServiceWorker();
+    // Is the transcription model already downloaded? (a few OPFS lookups)
+    const modelChecked = transcription.refresh();
     // Opened from the Android share sheet: convert right away
-    void takeSharedFile().then((file) => file && selectAndConvert(file));
+    void takeSharedFile().then(async (file) => {
+      await modelChecked;
+      if (file) selectAndConvert(file);
+    });
   });
 </script>
 

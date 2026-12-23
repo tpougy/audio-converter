@@ -9,6 +9,8 @@
   import * as ToggleGroup from '$lib/components/ui/toggle-group';
   import { Separator } from '$lib/components/ui/separator';
   import TranscriptionSettings from './TranscriptionSettings.svelte';
+  import { conversion } from '$lib/conversion.svelte';
+  import { makesMp3 } from '$lib/mode';
   import {
     BITRATES,
     MAX_BITRATE_LOW_RATE,
@@ -36,7 +38,9 @@
   >
     <Settings2Icon class="size-4 shrink-0" />
     <span class="font-medium whitespace-nowrap">Configurações</span>
-    <span class="hidden truncate text-xs sm:inline">({settings.summary})</span>
+    <span class="hidden truncate text-xs sm:inline">
+      {makesMp3(conversion.nextMode) ? `(${settings.summary})` : ''}
+    </span>
     <ChevronDownIcon
       class="ml-auto size-4 shrink-0 transition-transform {open ? 'rotate-180' : ''}"
     />
@@ -120,7 +124,7 @@
       {/if}
 
       <div class="flex items-center justify-between gap-3">
-        <Label for="auto-download" class="font-normal">Baixar automaticamente ao concluir</Label>
+        <Label for="auto-download" class="font-normal">Baixar o MP3 automaticamente</Label>
         <Switch
           id="auto-download"
           {disabled}
@@ -135,7 +139,7 @@
         size="sm"
         class="h-auto px-0"
         {disabled}
-        onclick={() => settings.reset()}
+        onclick={() => settings.resetMp3()}
       >
         Restaurar padrão
       </Button>

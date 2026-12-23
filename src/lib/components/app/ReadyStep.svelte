@@ -4,6 +4,7 @@
   import AudioPlayer from './AudioPlayer.svelte';
   import FileSummary from './FileSummary.svelte';
   import { conversion } from '$lib/conversion.svelte';
+  import { MODE_COPY, makesMp3 } from '$lib/mode';
   import { settings } from '$lib/settings.svelte';
 
   interface Props {
@@ -19,9 +20,11 @@
   <div class="grid gap-2">
     <Button size="lg" onclick={() => conversion.start()}>
       <AudioLinesIcon />
-      Converter para MP3
+      {MODE_COPY[conversion.nextMode].action}
     </Button>
     <Button variant="ghost" onclick={() => conversion.reset()}>Escolher outro arquivo</Button>
   </div>
-  <p class="text-center text-xs text-muted-foreground">Saída: {settings.summary}</p>
+  {#if makesMp3(conversion.nextMode)}
+    <p class="text-center text-xs text-muted-foreground">Saída: {settings.summary}</p>
+  {/if}
 </div>

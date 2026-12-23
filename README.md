@@ -1,8 +1,8 @@
 # mp32txt
 
-**Transforme áudios do WhatsApp em MP3 e em texto, direto no navegador.**
+**Transforme áudios do WhatsApp em texto e em MP3, direto no navegador.**
 
-O WhatsApp guarda as mensagens de voz em `.opus`, um formato que muitos apps não aceitam. O mp32txt resolve esse passo chato: você cola ou arrasta o áudio, ele vira um `.mp3` leve e, se quiser, já sai **transcrito em texto** pelo [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), um modelo de reconhecimento de fala de ponta que roda no próprio navegador.
+O WhatsApp guarda as mensagens de voz em `.opus`, um formato que muitos apps não aceitam. O mp32txt resolve esse passo chato: você cola ou arrasta o áudio e ele sai **transcrito em texto** e, se quiser, também em um `.mp3` leve. A transcrição é do [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra), um modelo de reconhecimento de fala de ponta que roda no próprio navegador.
 
 Tudo acontece no seu computador. Nenhum áudio é enviado para servidor algum.
 
@@ -12,14 +12,23 @@ Tudo acontece no seu computador. Nenhum áudio é enviado para servidor algum.
 
 1. No WhatsApp Desktop, clique com o botão direito no áudio → **Compartilhar** → **Copiar**.
 2. Abra o mp32txt e aperte **Ctrl + V**.
-3. Pronto: o MP3 é convertido e baixado automaticamente.
-4. Clique em **Transcrever** para ter o texto, com pontuação, pronto para copiar.
+3. Pronto: o texto aparece, com pontuação, pronto para copiar. (Na primeira vez, o app pede para baixar o modelo.)
 
 Também dá para **arrastar o arquivo** para qualquer lugar da janela ou **clicar para escolher** um `.opus`/`.ogg` salvo.
 
 **No Android**
 
-Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no menu **Compartilhar** — compartilhe o áudio do WhatsApp com o mp32txt e a conversão começa sozinha.
+Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no menu **Compartilhar** — compartilhe o áudio do WhatsApp com o mp32txt e ele começa sozinho.
+
+## Modos
+
+Os três botões abaixo da área do áudio definem o que o site faz. A escolha fica salva.
+
+| Modo | O que sai |
+|---|---|
+| **Transcrever** (padrão) | Só o texto. O MP3 nem é gerado, mas dá para pedir depois em **Baixar em MP3**. |
+| **Transcrever + MP3** | O texto e o MP3, baixado automaticamente. |
+| **Só MP3** | Só o MP3, baixado automaticamente. |
 
 ## O que ele faz
 
@@ -38,16 +47,16 @@ Instale o app pelo Chrome ("Adicionar à tela inicial"). Ele passa a aparecer no
 | Canais | **Mono** | Voz do WhatsApp já é mono. Use estéreo só se o app de destino exigir. |
 | Bitrate | **64 kbps** | Já sobra qualidade para voz (o WhatsApp grava a ~16–32 kbps). Aumente só para arquivos que não são voz. |
 | Amostragem | **48 kHz** | 44,1 kHz é a opção mais compatível; 16 kHz gera arquivos menores (máx. 128 kbps). |
-| Baixar automaticamente | **Ligado** | Desligue se preferir ouvir antes de baixar. |
+| Baixar o MP3 automaticamente | **Ligado** | Desligue se preferir ouvir antes de baixar. |
 
 Com o padrão, um minuto de áudio vira um MP3 de ~470 KB.
 
 ## Transcrição
 
-Na primeira vez que você clicar em **Transcrever**, o app pede para baixar o modelo **Parakeet Ultra** (~640 MB). É um download único: o modelo fica guardado no navegador e, dali em diante, a transcrição funciona até sem internet. Se a conexão cair ou você pausar, o download continua de onde parou.
+Na primeira transcrição, o app pede para baixar o modelo **Parakeet Ultra** (~640 MB). É um download único: o modelo fica guardado no navegador e, dali em diante, a transcrição funciona até sem internet. Se a conexão cair ou você pausar, o download continua de onde parou.
 
 - **Velocidade:** em um PC comum, um áudio de 2 minutos é transcrito em 10–40 s pela CPU. Depois da primeira transcrição o modelo fica carregado, e os áudios seguintes saem em poucos segundos.
-- **Automático:** com o modelo baixado, cada áudio convertido já é transcrito sozinho (dá para desligar em *Configurações*).
+- **Fonte:** a transcrição usa o áudio original, não o MP3.
 - **GPU:** se o navegador tiver WebGPU com suporte a fp16, aparece a opção de processar na GPU. Ela usa outra versão do modelo (~1,1 GB).
 - **Falta de memória:** o modelo usa cerca de 1,3 GB de RAM. Se o carregamento passar de 20 s, aparece um aviso; se o worker travar (90 s sem responder) ou cair, ele é encerrado e a tela explica que provavelmente faltou memória, com o botão para tentar de novo.
 - **Espaço:** em *Configurações → Transcrição → Remover* você apaga o modelo e libera o espaço.
@@ -115,7 +124,8 @@ Para adicionar componentes do shadcn-svelte: `bunx shadcn-svelte@latest add <com
 │       │   ├── converter.ts        # Decodificação + orquestração
 │       │   └── encoder.worker.ts   # Encoder MP3 (LAME wasm) em Web Worker
 │       ├── conversion.svelte.ts    # Estado do fluxo de conversão (runes)
-│       ├── settings.svelte.ts      # Configurações do MP3 (runes + localStorage)
+│       ├── mode.ts                 # Modos: transcrever, transcrever + MP3, só MP3
+│       ├── settings.svelte.ts      # Modo e configurações (runes + localStorage)
 │       ├── clipboard.ts            # Leitura de áudio colado (Ctrl+V)
 │       ├── files.ts                # Validação, formatação, download
 │       ├── pwa.ts                  # Service worker, Share Target, Web Share

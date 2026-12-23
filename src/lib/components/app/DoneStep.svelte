@@ -7,6 +7,7 @@
   import TranscriptPanel from './TranscriptPanel.svelte';
   import type { ConversionOutput } from '$lib/conversion.svelte';
   import { conversion } from '$lib/conversion.svelte';
+  import { MODE_COPY, transcribes } from '$lib/mode';
   import { formatFileSize } from '$lib/files';
   import { canShareFiles } from '$lib/pwa';
 
@@ -41,7 +42,7 @@
       <AudioPlayer blob={original} label="Original" />
     {/if}
   </div>
-  {#if original}
+  {#if original && transcribes(conversion.mode)}
     <TranscriptPanel file={original} fileName={output.fileName} />
   {/if}
   <div class="grid gap-2">
@@ -55,6 +56,8 @@
         Compartilhar
       </Button>
     {/if}
-    <Button variant="ghost" onclick={() => conversion.reset()}>Converter outro áudio</Button>
+    <Button variant="ghost" onclick={() => conversion.reset()}>
+      {MODE_COPY[conversion.nextMode].again}
+    </Button>
   </div>
 </div>

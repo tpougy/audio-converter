@@ -1,7 +1,7 @@
 {
   "name": "mp32txt",
   "short_name": "mp32txt",
-  "description": "Converta áudios do WhatsApp (.opus) para .mp3 e transcreva em texto, tudo localmente no seu navegador. Privado e funciona offline.",
+  "description": "Transcreva áudios do WhatsApp (.opus) em texto e converta para .mp3, tudo localmente no seu navegador. Privado e funciona offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

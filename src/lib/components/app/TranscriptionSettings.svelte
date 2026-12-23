@@ -3,7 +3,6 @@
   import Trash2Icon from '@lucide/svelte/icons/trash-2';
   import { Button } from '$lib/components/ui/button';
   import { Label } from '$lib/components/ui/label';
-  import { Switch } from '$lib/components/ui/switch';
   import * as ToggleGroup from '$lib/components/ui/toggle-group';
   import { formatFileSize } from '$lib/files';
   import { settings } from '$lib/settings.svelte';
@@ -49,18 +48,6 @@
 
 <div class="space-y-4">
   <h3 class="text-sm font-medium">Transcrição</h3>
-
-  <div class="flex items-center justify-between gap-3">
-    <Label for="auto-transcribe" class="font-normal">
-      Transcrever automaticamente ao converter
-    </Label>
-    <Switch
-      id="auto-transcribe"
-      bind:checked={
-        () => settings.value.autoTranscribe, (v) => settings.update({ autoTranscribe: v })
-      }
-    />
-  </div>
 
   {#if t.gpuAvailable}
     <div class="space-y-2">

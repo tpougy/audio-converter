@@ -101,7 +101,7 @@ class TranscriptionFlow {
     await this.refresh();
   }
 
-  /** "Transcrever" button: runs right away, or asks before downloading the model. */
+  /** Runs right away, or asks before downloading the model. */
   request(file: File): void {
     this.#file = file;
     this.error = null;
@@ -109,16 +109,9 @@ class TranscriptionFlow {
     else this.job = 'confirm';
   }
 
-  /** After a conversion: transcribe on its own, but never trigger a download. */
-  autoStart(file: File): void {
-    if (settings.value.autoTranscribe && this.model === 'ready' && this.job === 'idle') {
-      void this.run(file);
-    }
-  }
-
   /** Loads the model while the MP3 is being made, so the transcription starts sooner. */
   warmUp(): void {
-    if (settings.value.autoTranscribe && this.model === 'ready') {
+    if (this.model === 'ready') {
       void client()
         .then((c) => c.loadTranscriber(settings.value.device))
         .catch(() => {}); // the real run reports errors

@@ -1,7 +1,8 @@
 /**
- * MP3 output + transcription settings: reactive (Svelte 5 runes), persisted in localStorage.
+ * Mode, MP3 output and transcription settings: reactive (Svelte 5 runes), persisted in localStorage.
  */
 
+import { DEFAULT_MODE, migrateMode, type Mode } from '$lib/mode';
 import type { Device } from '$lib/transcription/model';
 
 export type ChannelMode = 'mono' | 'stereo';
@@ -9,12 +10,13 @@ export type Bitrate = 64 | 96 | 128 | 192;
 export type SampleRate = 48000 | 44100 | 16000;
 
 export interface ConversionSettings {
+  /** What the site does with each audio */
+  mode: Mode;
   channels: ChannelMode;
   bitrate: Bitrate;
   sampleRate: SampleRate;
+  /** Download the MP3 as soon as it is ready (modes that make one) */
   autoDownload: boolean;
-  /** Transcribe right after converting (only once the model is downloaded) */
-  autoTranscribe: boolean;
   /** Where the transcription model runs */
   device: Device;
 }
@@ -26,11 +28,11 @@ export const SAMPLE_RATES: readonly SampleRate[] = [48000, 44100, 16000];
 export const MAX_BITRATE_LOW_RATE: Bitrate = 128;
 
 export const DEFAULT_SETTINGS: Readonly<ConversionSettings> = {
+  mode: DEFAULT_MODE,
   channels: 'mono',
   bitrate: 64,
   sampleRate: 48000,
   autoDownload: true,
-  autoTranscribe: true,
   device: 'cpu',
 };
 
@@ -41,11 +43,11 @@ function sanitize(raw: unknown): ConversionSettings {
   if (!raw || typeof raw !== 'object') return s;
   const r = raw as Record<string, unknown>;
 
+  s.mode = migrateMode(r);
   if (r.channels === 'mono' || r.channels === 'stereo') s.channels = r.channels;
   if (BITRATES.includes(r.bitrate as Bitrate)) s.bitrate = r.bitrate as Bitrate;
   if (SAMPLE_RATES.includes(r.sampleRate as SampleRate)) s.sampleRate = r.sampleRate as SampleRate;
   if (typeof r.autoDownload === 'boolean') s.autoDownload = r.autoDownload;
-  if (typeof r.autoTranscribe === 'boolean') s.autoTranscribe = r.autoTranscribe;
   if (r.device === 'cpu' || r.device === 'gpu') s.device = r.device;
   return s;
 }
@@ -86,8 +88,10 @@ class SettingsStore {
     this.#persist();
   }
 
-  reset(): void {
-    this.#value = { ...DEFAULT_SETTINGS };
+  /** Back to the default MP3 options; the mode and the CPU/GPU choice are kept. */
+  resetMp3(): void {
+    const { mode, device } = this.#value;
+    this.#value = { ...DEFAULT_SETTINGS, mode, device };
     this.#persist();
   }
 

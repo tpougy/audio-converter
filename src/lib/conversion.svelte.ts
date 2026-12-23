@@ -1,9 +1,13 @@
 /**
- * Conversion flow state (Svelte 5 runes): idle → ready → converting → done | error
+ * Flow of one audio (Svelte 5 runes): idle → ready → converting → done | error
+ *
+ * What happens to it depends on the mode. When only transcribing there is no
+ * "converting": it goes straight to "done" and the transcription takes over.
  */
 
 import { convertToMp3, ConversionAbortedError } from '$lib/audio/converter';
 import { downloadBlob, getOutputFileName, validateFile } from '$lib/files';
+import { availableMode, makesMp3, transcribes, type Mode } from '$lib/mode';
 import { settings } from '$lib/settings.svelte';
 import { shareFile } from '$lib/pwa';
 import { transcription } from '$lib/transcription/transcription.svelte';
@@ -18,6 +22,9 @@ export interface ConversionOutput {
   durationMs: number;
 }
 
+const describe = (error: unknown): string =>
+  error instanceof Error ? error.message : 'Ocorreu um erro durante a conversão. Tente novamente.';
+
 class ConversionFlow {
   status = $state<ConversionStatus>('idle');
   file = $state.raw<File | null>(null);
@@ -25,8 +32,22 @@ class ConversionFlow {
   message = $state('');
   output = $state.raw<ConversionOutput | null>(null);
   error = $state<string | null>(null);
+  /** Mode the current file was started with */
+  mode = $state<Mode>('transcribe');
+  /** "Baixar em MP3" running, after a transcription without MP3 */
+  makingMp3 = $state(false);
 
   #abort: AbortController | null = null;
+
+  /** Mode the next audio will use. */
+  get nextMode(): Mode {
+    return availableMode(settings.value.mode, transcription.model !== 'unsupported');
+  }
+
+  /** Selects a file and starts working on it right away. */
+  open(file: File): void {
+    if (this.select(file)) void this.start();
+  }
 
   /** Validates and selects a file. Returns false (and shows an error) when invalid. */
   select(file: File): boolean {
@@ -42,7 +63,6 @@ class ConversionFlow {
     this.error = null;
     this.status = 'ready';
     transcription.reset();
-    transcription.warmUp();
     return true;
   }
 
@@ -50,50 +70,87 @@ class ConversionFlow {
     const file = this.file;
     if (!file) return;
 
-    this.#abort?.abort();
-    const abort = new AbortController();
-    this.#abort = abort;
+    const abort = this.#begin();
+    // Opened before we know if this browser can transcribe
+    if (transcription.model === 'checking') await transcription.refresh();
+    if (abort.signal.aborted) return;
 
-    this.status = 'converting';
+    this.mode = this.nextMode;
+    transcription.reset();
+
+    if (makesMp3(this.mode)) {
+      this.status = 'converting';
+      // Load the model meanwhile, so the transcription starts sooner
+      if (transcribes(this.mode)) transcription.warmUp();
+      try {
+        const { autoDownload } = settings.value;
+        const output = await this.#encode(file, abort.signal);
+        if (abort.signal.aborted) return;
+        this.output = output;
+        if (autoDownload) this.download();
+      } catch (error) {
+        if (abort.signal.aborted || error instanceof ConversionAbortedError) return;
+        this.#abort = null;
+        this.#fail(describe(error));
+        return;
+      }
+    }
+
+    this.#abort = null;
+    this.status = 'done';
+    if (transcribes(this.mode)) transcription.request(file);
+  }
+
+  /** After transcribing without an MP3: makes one now and downloads it. */
+  async downloadAsMp3(): Promise<void> {
+    const file = this.file;
+    if (!file || this.makingMp3) return;
+    // Already made with these same settings
+    if (this.output?.summary === settings.summary) return this.download();
+
+    const abort = this.#begin();
+    this.makingMp3 = true;
+    try {
+      const output = await this.#encode(file, abort.signal);
+      if (abort.signal.aborted) return;
+      this.output = output;
+      this.download();
+    } catch (error) {
+      if (abort.signal.aborted || error instanceof ConversionAbortedError) return;
+      this.error = describe(error);
+    }
+    this.#abort = null;
+    this.makingMp3 = false;
+  }
+
+  #begin(): AbortController {
+    this.#abort?.abort();
+    this.#abort = new AbortController();
     this.progress = 0;
     this.message = '';
     this.error = null;
+    return this.#abort;
+  }
 
+  async #encode(file: File, signal: AbortSignal): Promise<ConversionOutput> {
     const startedAt = performance.now();
-    const options = { ...settings.value, bitrate: settings.effectiveBitrate };
     const summary = settings.summary;
-
-    try {
-      const blob = await convertToMp3(file, {
-        ...options,
-        signal: abort.signal,
-        onProgress: (pct, msg) => {
-          if (abort.signal.aborted) return;
-          this.progress = pct;
-          this.message = msg;
-        },
-      });
-      if (abort.signal.aborted) return;
-
-      this.output = {
-        blob,
-        fileName: getOutputFileName(file.name),
-        summary,
-        durationMs: performance.now() - startedAt,
-      };
-      this.status = 'done';
-      if (options.autoDownload) this.download();
-      transcription.autoStart(file);
-    } catch (error) {
-      if (abort.signal.aborted || error instanceof ConversionAbortedError) return;
-      this.#fail(
-        error instanceof Error
-          ? error.message
-          : 'Ocorreu um erro durante a conversão. Tente novamente.',
-      );
-    } finally {
-      if (this.#abort === abort) this.#abort = null;
-    }
+    const blob = await convertToMp3(file, {
+      ...settings.value,
+      bitrate: settings.effectiveBitrate,
+      signal,
+      onProgress: (pct, msg) => {
+        if (signal.aborted) return;
+        this.progress = pct;
+        this.message = msg;
+      },
+    });
+    return {
+      blob,
+      fileName: getOutputFileName(file.name),
+      summary,
+      durationMs: performance.now() - startedAt,
+    };
   }
 
   /** Stops an in-flight conversion and goes back to the selected file. */
@@ -101,6 +158,7 @@ class ConversionFlow {
     if (!this.#abort) return;
     this.#abort.abort();
     this.#abort = null;
+    this.makingMp3 = false;
     this.status = this.file ? 'ready' : 'idle';
   }
 
